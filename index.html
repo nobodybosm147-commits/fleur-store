@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock Dashboard — ผู้จัดการร้าน</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:    #f6f4f1;
+  --white: #ffffff;
+  --line:  #e2ddd8;
+  --line2: #cdc7c0;
+  --ink:   #1c1a18;
+  --ink2:  #57524d;
+  --ink3:  #9b948d;
+  --rd:    #8b2e2e;
+  --or:    #8a5020;
+  --gn:    #2e6e50;
+  --bl:    #1e4f7a;
+  --sans:  'Noto Sans Thai', sans-serif;
+  --mono:  'DM Mono', monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;}
+
+/* ── HEADER ── */
+.hdr{padding:36px 52px 28px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;justify-content:space-between;gap:20px;}
+.eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink3);margin-bottom:6px;}
+.page-title{font-size:24px;font-weight:500;color:var(--ink);letter-spacing:-.01em;}
+.page-title span{color:var(--ink3);font-weight:300;}
+.hdr-right{display:flex;align-items:center;gap:12px;flex-shrink:0;}
+.refresh-btn{display:flex;align-items:center;gap:6px;padding:8px 16px;background:var(--white);border:1px solid var(--line2);border-radius:6px;font-family:var(--sans);font-size:12px;color:var(--ink2);cursor:pointer;transition:border-color .15s,color .15s;}
+.refresh-btn:hover{border-color:var(--ink2);color:var(--ink);}
+.refresh-btn.loading svg{animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.last-update{font-family:var(--mono);font-size:10px;color:var(--ink3);text-align:right;line-height:1.7;}
+.status-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gn);margin-right:4px;vertical-align:middle;}
+.status-dot.err{background:var(--rd);}
+.status-dot.loading{background:var(--or);animation:pulse .8s ease infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+
+/* ── MAIN ── */
+.main{max-width:1200px;margin:0 auto;padding:0 52px 72px;}
+
+/* ── KPI STRIP ── */
+.kpi-strip{display:grid;grid-template-columns:repeat(auto-fit, minmax(130px, 1fr));border-bottom:1px solid var(--line);}
+.kpi{padding:24px 22px 20px;border-right:1px solid var(--line);}
+.kpi:first-child{padding-left:0;}
+.kpi:last-child{border-right:none;padding-right:0;}
+.kpi-lbl{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:7px;}
+.kpi-n{font-size:36px;font-weight:500;letter-spacing:-.02em;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums;}
+.kpi-n.rd{color:var(--rd);}
+.kpi-n.or{color:var(--or);}
+.kpi-n.gn{color:var(--gn);}
+.kpi-n.bl{color:var(--bl);}
+.kpi-sub{font-size:11px;color:var(--ink3);margin-top:4px;}
+
+/* ── SECTION ── */
+.sec{display:flex;align-items:center;gap:12px;padding:28px 0 14px;}
+.sec-lbl{font-family:var(--mono);font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink3);white-space:nowrap;}
+.sec-line{flex:1;height:1px;background:var(--line);}
+
+/* ── ALERT BAR ── */
+.alert-bar{background:rgba(139,46,46,.05);border:1px solid rgba(139,46,46,.15);border-radius:6px;padding:12px 16px;font-size:12px;color:var(--rd);margin-bottom:20px;line-height:1.7;display:none;}
+.alert-bar.show{display:block;}
+.alert-bar strong{font-weight:500;}
+
+/* ── GRID ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+.col{padding:24px 0;}
+.col:first-child{padding-right:40px;border-right:1px solid var(--line);}
+.col:last-child{padding-left:40px;}
+.col-ttl{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:14px;}
+.bb{border-bottom:1px solid var(--line);}
+
+/* ── ZONE BARS ── */
+.zone-row{margin-bottom:10px;}
+.zone-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
+.zone-name{font-size:12px;color:var(--ink);}
+.zone-stat{font-family:var(--mono);font-size:11px;color:var(--ink3);}
+.zone-bg{height:3px;background:var(--line);border-radius:2px;}
+.zone-fill{height:3px;border-radius:2px;transition:width .6s ease;}
+.z-pill{font-family:var(--mono);font-size:10px;padding:1px 6px;border-radius:3px;margin-left:6px;}
+.z-ok{background:rgba(46,110,80,.1);color:var(--gn);}
+.z-warn{background:rgba(138,80,32,.1);color:var(--or);}
+.z-crit{background:rgba(139,46,46,.1);color:var(--rd);}
+
+/* ── CHARTS ── */
+.chart-wrap{position:relative;width:100%;}
+
+/* ── TABLE ── */
+.t{width:100%;border-collapse:collapse;}
+.t th{font-family:var(--mono);font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3);text-align:left;padding:0 0 8px;font-weight:300;border-bottom:1px solid var(--line);}
+.t th.r{text-align:right;}
+.t td{padding:8px 0;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--ink2);vertical-align:middle;}
+.t td.r{text-align:right;font-family:var(--mono);font-size:12px;}
+.t tr:last-child td{border-bottom:none;}
+.t tr:hover td{background:rgba(0,0,0,.015);}
+.th-sortable{cursor:pointer;transition:color 0.15s;user-select:none;}
+.th-sortable:hover{color:var(--ink);}
+.sort-icon{display:inline-block;width:10px;margin-left:2px;font-size:9px;}
+.wn{color:var(--ink) !important;font-size:13px;}
+.sl{font-family:var(--mono);font-size:10px;color:var(--ink3);}
+.nr{color:var(--rd) !important;}
+.no{color:var(--or) !important;}
+.ng{color:var(--gn) !important;}
+
+/* STATUS PILLS */
+.pill{display:inline-block;font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:3px;}
+.pill-ok  {background:rgba(46,110,80,.1);color:var(--gn);}
+.pill-low {background:rgba(138,80,32,.1);color:var(--or);}
+.pill-crit{background:rgba(139,46,46,.1);color:var(--rd);}
+
+/* ── FILTER BAR ── */
+.filter-bar{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
+.filter-bar select,.filter-bar input{height:32px;padding:0 10px;font-family:var(--sans);font-size:12px;color:var(--ink);background:var(--white);border:1px solid var(--line2);border-radius:5px;outline:none;cursor:pointer;}
+.filter-bar select:focus,.filter-bar input:focus{border-color:var(--ink2);}
+.filter-bar input{width:200px;padding:0 10px;}
+.filter-count{font-family:var(--mono);font-size:11px;color:var(--ink3);margin-left:auto;}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--line);margin-bottom:0;}
+.tab{padding:10px 18px;font-size:12px;color:var(--ink3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s,border-color .15s;}
+.tab:hover{color:var(--ink);}
+.tab.active{color:var(--ink);border-bottom-color:var(--ink);}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+
+/* ── SCROLL & PAGINATION ── */
+.scroll{max-height:450px;overflow-y:auto;}
+.scroll::-webkit-scrollbar{width:3px;}
+.scroll::-webkit-scrollbar-thumb{background:var(--line2);border-radius:2px;}
+
+.pagination {display:flex;align-items:center;justify-content:flex-end;gap:4px;padding:12px 0;font-family:var(--mono);font-size:11px;}
+.page-btn {padding:4px 10px;background:var(--white);border:1px solid var(--line2);color:var(--ink2);border-radius:4px;cursor:pointer;transition:all .15s;}
+.page-btn:hover:not(:disabled) {border-color:var(--ink);color:var(--ink);}
+.page-btn.active {background:var(--ink);color:var(--white);border-color:var(--ink);}
+.page-btn:disabled {opacity:0.5;cursor:not-allowed;}
+
+/* ── WORK PLAN ── */
+.plan-item{display:grid;grid-template-columns:28px 1fr 100px 120px;gap:12px;align-items:start;padding:14px 0;border-bottom:1px solid var(--line);}
+.plan-item:last-child{border-bottom:none;}
+.plan-num{font-family:var(--mono);font-size:15px;color:var(--line2);padding-top:2px;}
+.plan-zone{font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:3px;display:inline-block;margin-bottom:5px;}
+.plan-task{font-size:13px;font-weight:500;margin-bottom:3px;}
+.plan-desc{font-size:11.5px;color:var(--ink3);line-height:1.6;}
+.plan-meta{font-size:11px;color:var(--ink3);line-height:1.8;}
+.plan-meta strong{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);font-weight:300;margin-bottom:1px;}
+
+/* ── LOADING STATE ── */
+.skeleton{background:linear-gradient(90deg,var(--line) 25%,var(--bg) 50%,var(--line) 75%);background-size:200% 100%;animation:shimmer 1.2s infinite;border-radius:4px;}
+@keyframes shimmer{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
+.loading-overlay{position:fixed;inset:0;background:rgba(246,244,241,.7);z-index:200;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;}
+.loading-overlay.show{opacity:1;pointer-events:all;}
+.loading-spinner{width:32px;height:32px;border:2px solid var(--line2);border-top-color:var(--ink);border-radius:50%;animation:spin 1s linear infinite;}
+
+footer{border-top:1px solid var(--line);padding:20px 52px;font-family:var(--mono);font-size:10px;color:var(--ink3);display:flex;justify-content:space-between;}
+
+/* Responsive adjustments */
+@media (max-width: 1024px) {
+  .hdr { padding: 24px; flex-direction: column; gap: 16px; }
+  .hdr-right { width: 100%; justify-content: space-between; }
+  .main { padding: 0 24px 72px; }
+  .kpi-strip { grid-template-columns: repeat(3, 1fr); }
+  .kpi { border-bottom: 1px solid var(--line); border-right: none; }
+  .g2 { grid-template-columns: 1fr; gap: 24px; }
+  .col:first-child { padding-right: 0; border-right: none; border-bottom: 1px solid var(--line); padding-bottom: 24px; }
+  .col:last-child { padding-left: 0; }
+  .plan-item { grid-template-columns: 28px 1fr; }
+  .plan-meta { display: none; }
+}
+@media (max-width: 600px) {
+  .kpi-strip { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay"><div class="loading-spinner"></div></div>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div>
+    <div class="eyebrow">Stock Command Center · ผู้จัดการร้าน</div>
+    <h1 class="page-title">ภาพรวมสต็อก <span id="updateSubtitle">กำลังโหลด…</span></h1>
+  </div>
+  <div class="hdr-right">
+    <div class="last-update">
+      <div><span class="status-dot" id="statusDot"></span><span id="statusTxt">กำลังเชื่อมต่อ…</span></div>
+      <div id="updateTime">—</div>
+    </div>
+    <button class="refresh-btn" id="refreshBtn" onclick="loadAll()">
+      <svg id="refreshIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      รีเฟรช
+    </button>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- KPI -->
+  <div class="kpi-strip" id="kpiStrip">
+    <div class="kpi"><div class="kpi-lbl">รับเข้าวันนี้</div><div class="kpi-n gn" id="kInToday">—</div><div class="kpi-sub">หน่วย</div></div>
+    <div class="kpi"><div class="kpi-lbl">เบิกออกวันนี้</div><div class="kpi-n or" id="kOutToday">—</div><div class="kpi-sub">หน่วย</div></div>
+    <div class="kpi"><div class="kpi-lbl">สินค้าทั้งหมด</div><div class="kpi-n bl" id="kTotal">—</div><div class="kpi-sub" id="kTotalSub">รายการ</div></div>
+    <div class="kpi"><div class="kpi-lbl">สต็อก OK</div><div class="kpi-n gn" id="kOk">—</div><div class="kpi-sub" id="kOkPct">—</div></div>
+    <div class="kpi"><div class="kpi-lbl">ต้องเติมทันที</div><div class="kpi-n or" id="kLow">—</div><div class="kpi-sub" id="kLowPct">—</div></div>
+    <div class="kpi"><div class="kpi-lbl">สต็อกติดลบ</div><div class="kpi-n rd" id="kNeg">—</div><div class="kpi-sub">รายการ · เร่งด่วน</div></div>
+    <div class="kpi"><div class="kpi-lbl">ตรวจล่าสุด</div><div class="kpi-n bl" id="kCheck">—</div><div class="kpi-sub">วันนี้</div></div>
+  </div>
+
+  <!-- ALERT -->
+  <div id="alertBar" class="alert-bar"></div>
+
+  <!-- ZONE + CHART -->
+  <div class="sec"><span class="sec-lbl">ภาพรวม Zone</span><div class="sec-line"></div></div>
+  <div class="g2 bb">
+    <div class="col">
+      <div class="col-ttl">สุขภาพสต็อกแยก Zone (OK%)</div>
+      <div id="zoneBars">
+        <div style="height:200px" class="skeleton"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="col-ttl">ยอดซื้อ–ขาย 6 เดือนล่าสุด (หน่วย)</div>
+      <div class="chart-wrap" style="height:240px"><canvas id="trendChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- STOCK TABLE -->
+  <div class="sec"><span class="sec-lbl">รายการสต็อกทั้งหมด</span><div class="sec-line"></div></div>
+
+  <div class="filter-bar">
+    <select id="zoneFilter" onchange="updateFilters()">
+      <option value="">ทุก Zone</option>
+    </select>
+    <select id="statusFilter" onchange="updateFilters()">
+      <option value="">ทุกสถานะ</option>
+      <option value="OK">OK</option>
+      <option value="ควรเติมทันที">ต้องเติม</option>
+      <option value="negative">ติดลบ</option>
+    </select>
+    <input id="searchBox" type="text" placeholder="ค้นหาสินค้า…" oninput="updateFilters()">
+    <span class="filter-count" id="filterCount"></span>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab(this,'tabAll')">ทั้งหมด</div>
+    <div class="tab" onclick="switchTab(this,'tabNeg')">สต็อกติดลบ <span id="negBadge" style="font-family:var(--mono);font-size:10px;color:var(--rd)"></span></div>
+    <div class="tab" onclick="switchTab(this,'tabLow')">ต้องเติม <span id="lowBadge" style="font-family:var(--mono);font-size:10px;color:var(--or)"></span></div>
+  </div>
+
+  <div id="tabAll" class="tab-panel active">
+    <div class="scroll">
+      <table class="t" id="allTable">
+        <thead>
+          <tr>
+            <th class="th-sortable" onclick="sortTable('originalIndex')"># <span class="sort-icon" id="sort-originalIndex"></span></th>
+            <th class="th-sortable" onclick="sortTable('name')">ชื่อสินค้า <span class="sort-icon" id="sort-name"></span></th>
+            <th class="th-sortable" onclick="sortTable('zone')">Zone <span class="sort-icon" id="sort-zone"></span></th>
+            <th class="th-sortable" onclick="sortTable('supplier')">ซัพพลายเออร์ <span class="sort-icon" id="sort-supplier"></span></th>
+            <th class="r th-sortable" onclick="sortTable('qty')">สต็อก <span class="sort-icon" id="sort-qty"></span></th>
+            <th class="r th-sortable" onclick="sortTable('min')">ขั้นต่ำ <span class="sort-icon" id="sort-min"></span></th>
+            <th class="r th-sortable" onclick="sortTable('par')">PAR แนะนำ <span class="sort-icon" id="sort-par"></span></th>
+            <th class="r th-sortable" onclick="sortTable('comment')">สถานะ <span class="sort-icon" id="sort-comment"></span></th>
+          </tr>
+        </thead>
+        <tbody id="allBody"><tr><td colspan="8" style="text-align:center;padding:32px;color:var(--ink3)">กำลังโหลดข้อมูล…</td></tr></tbody>
+      </table>
+    </div>
+    <!-- Pagination UI -->
+    <div id="pagination" class="pagination"></div>
+  </div>
+  <div id="tabNeg" class="tab-panel">
+    <div class="scroll">
+      <table class="t" id="negTable">
+        <thead><tr><th>#</th><th>ชื่อสินค้า</th><th>Zone</th><th class="r">สต็อก</th><th class="r">ขั้นต่ำ</th></tr></thead>
+        <tbody id="negBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div id="tabLow" class="tab-panel">
+    <div class="scroll">
+      <table class="t" id="lowTable">
+        <thead><tr><th>#</th><th>ชื่อสินค้า</th><th>Zone</th><th>ซัพพลายเออร์</th><th class="r">สต็อก</th><th class="r">ขั้นต่ำ</th></tr></thead>
+        <tbody id="lowBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- WORK PLAN -->
+  <div class="sec"><span class="sec-lbl">แผนปฏิบัติงาน 7 วัน</span><div class="sec-line"></div></div>
+  <div>
+    <div class="plan-item">
+      <div class="plan-num">01</div>
+      <div>
+        <div class="plan-zone" style="background:rgba(139,46,46,.08);color:var(--rd)">Service + Cleaner · ด่วนมาก</div>
+        <div class="plan-task">ตรวจนับสต็อกจริงและยืนยันรายการติดลบ</div>
+        <div class="plan-desc">25 รายการติดลบใน Service, 7 ใน Cleaner — ทิชชู่ป๊อปอัพ (-109), เบียร์ไฮเนเก้น (-58), เซลล์สลิป (-48)</div>
+      </div>
+      <div class="plan-meta"><strong>ผู้รับผิดชอบ</strong>หน่อชาย + วิน/ศร</div>
+      <div class="plan-meta"><strong>กำหนด</strong>27–28 มี.ค. 2569</div>
+    </div>
+    <div class="plan-item">
+      <div class="plan-num">02</div>
+      <div>
+        <div class="plan-zone" style="background:rgba(139,46,46,.08);color:var(--rd)">Barista · ด่วนมาก</div>
+        <div class="plan-task">ตรวจนับ Barista (ผ่านมา 75 วัน) + 8 รายการติดลบ</div>
+        <div class="plan-desc">Coffee sugar (-4), มายด์คอมบูชะ (-3 ~ -4), แก้วน้ำดื่ม PP (-6) — ต้องยืนยันยอดจริงก่อนสั่ง</div>
+      </div>
+      <div class="plan-meta"><strong>ผู้รับผิดชอบ</strong>หน่อชาย (Supervisor)</div>
+      <div class="plan-meta"><strong>กำหนด</strong>28–29 มี.ค. 2569</div>
+    </div>
+    <div class="plan-item">
+      <div class="plan-num">03</div>
+      <div>
+        <div class="plan-zone" style="background:rgba(138,80,32,.08);color:var(--or)">Kitchen (ทุก Zone) · ด่วน</div>
+        <div class="plan-task">ตรวจนับ Kitchen ทุก Zone และสั่งซื้อหลังยืนยันยอด</div>
+        <div class="plan-desc">มะกอกดำ (-24), น้ำมันมะกอก (-12), โฮลเกรนมัสตาร์ด (-13) — Daily Product ยังไม่มีประวัติตรวจนับ</div>
+      </div>
+      <div class="plan-meta"><strong>ผู้รับผิดชอบ</strong>ไซอิ๋ว + Nut & Bi</div>
+      <div class="plan-meta"><strong>กำหนด</strong>29–30 มี.ค. 2569</div>
+    </div>
+    <div class="plan-item">
+      <div class="plan-num">04</div>
+      <div>
+        <div class="plan-zone" style="background:rgba(138,80,32,.08);color:var(--or)">สั่งซื้อ · หลังยืนยันยอด</div>
+        <div class="plan-task">สั่งซื้อ Service + Cleaner รายการสำคัญ</div>
+        <div class="plan-desc">ทิชชู่ป๊อปอัพ, เบียร์ทุกยี่ห้อ, ถุงขยะ, ผลิตภัณฑ์ทำความสะอาด — ระวังสั่งเกิน เพราะยอดซื้อ Q4/68 สูงผิดปกติ</div>
+      </div>
+      <div class="plan-meta"><strong>ผู้รับผิดชอบ</strong>หน่อชาย + วิน/ศร</div>
+      <div class="plan-meta"><strong>กำหนด</strong>30–31 มี.ค. 2569</div>
+    </div>
+    <div class="plan-item">
+      <div class="plan-num">05</div>
+      <div>
+        <div class="plan-zone" style="background:rgba(30,79,122,.08);color:var(--bl)">ระบบ · ผู้จัดการ</div>
+        <div class="plan-task">สอบสวนความคลาดเคลื่อน + กำหนดรอบตรวจสต็อก 14 วัน</div>
+        <div class="plan-desc">Adjustment -3,249 หน่วยใน Jan 2026 รอบเดียว — ต้องระบุสาเหตุและตั้งมาตรฐานตรวจนับทุก 2 สัปดาห์</div>
+      </div>
+      <div class="plan-meta"><strong>ผู้รับผิดชอบ</strong>ผู้จัดการร้าน</div>
+      <div class="plan-meta"><strong>กำหนด</strong>ภายใน 1 เม.ย.</div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <span>Stock Command Center · ผู้จัดการร้าน</span>
+  <span id="footerNote">เชื่อมต่อ Google Sheets · ID: 1KSzLJe7OSG3RHvPHaPyJ3g6lBMvhZPS8sjGslMfLoJo</span>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// ── CONFIG ──
+const SHEET_ID = '1KSzLJe7OSG3RHvPHaPyJ3g6lBMvhZPS8sjGslMfLoJo';
+const SHEET_NAME_STOCK = 'รายงานสินค้าคงเหลือ';
+
+// Google Sheets public CSV export URL
+const csvUrl = (sheet) =>
+  `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheet)}`;
+
+// ── STATE ──
+let allItems = [];
+let globalBuyTx = [];
+let globalSellTx = [];
+let trendChart = null;
+
+// Pagination & Sorting State
+let currentPage = 1;
+const itemsPerPage = 20;
+let sortCol = '';
+let sortAsc = true;
+
+// ── PARSE CSV TO ARRAY (สำหรับ Transaction ซื้อ/ขาย) ──
+function parseCSVToArray(text) {
+  const lines = text.trim().split('\n');
+  if (lines.length === 0) return [];
+  return lines.map(line => {
+    const vals = [];
+    let cur = '', inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      if (line[i] === '"') { inQ = !inQ; }
+      else if (line[i] === ',' && !inQ) { vals.push(cur.trim().replace(/^"|"$/g, '')); cur = ''; }
+      else cur += line[i];
+    }
+    vals.push(cur.trim().replace(/^"|"$/g, ''));
+    return vals;
+  });
+}
+
+// ── PARSE CSV (สำหรับรายงานสินค้าคงเหลือ) ──
+function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  if (lines.length === 0) return [];
+  
+  const headers = lines[0].split(',').map(h => h.replace(/^"|"$/g, '').trim());
+  
+  return lines.slice(1).map(line => {
+    const vals = [];
+    let cur = '', inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      if (line[i] === '"') { inQ = !inQ; }
+      else if (line[i] === ',' && !inQ) { vals.push(cur.trim().replace(/^"|"$/g, '')); cur = ''; }
+      else cur += line[i];
+    }
+    vals.push(cur.trim().replace(/^"|"$/g, ''));
+    
+    const obj = {};
+    headers.forEach((h, i) => { obj[h] = vals[i] || ''; });
+    return obj;
+  });
+}
+
+// ── FETCH HELPER ──
+async function fetchSheet(sheetName) {
+  try {
+    const res = await fetch(csvUrl(sheetName));
+    const contentType = res.headers.get("content-type");
+    if (contentType && contentType.indexOf("text/html") !== -1) {
+        throw new Error(`Sheet '${sheetName}' ไม่เป็นสาธารณะ`);
+    }
+    if (!res.ok) throw new Error(`HTTP Error: ${res.status}`);
+    return await res.text();
+  } catch (e) {
+    console.warn(`Failed to fetch ${sheetName}:`, e);
+    return null;
+  }
+}
+
+// ── PARSE DATE SAFE ──
+function parseDateSafe(dateStr) {
+  if (!dateStr) return null;
+  if (dateStr.includes('-')) {
+    const d = new Date(dateStr);
+    if (!isNaN(d.getTime())) return d;
+  }
+  if (dateStr.includes('/')) {
+    let [p1, p2, p3] = dateStr.split('/');
+    if (p3 && p3.includes(' ')) p3 = p3.split(' ')[0]; // ตัดเวลาออก
+    let day = parseInt(p1), month = parseInt(p2) - 1, year = parseInt(p3);
+    if (year > 2500) year -= 543; // แปลง พ.ศ. เป็น ค.ศ.
+    if (year < 100) year += 2000;
+    if (day > 31) { year = day; day = parseInt(p3); } 
+    if (month > 11) { month = parseInt(p1) - 1; day = parseInt(p2); } 
+    const d = new Date(year, month, day);
+    if (!isNaN(d.getTime())) return d;
+  }
+  return null;
+}
+
+// ── PROCESS TRANSACTIONS ──
+function processTransactions(dataRows) {
+  return dataRows.slice(1).map(row => {
+    return {
+      date: parseDateSafe(row[0] || ''),
+      code: row[1] || '',
+      name: row[2] || '',
+      qty: parseFloat((row[5] || '').replace(/,/g, '')) || 0
+    };
+  }).filter(r => r.date && r.name);
+}
+
+// ── FETCH STOCK & PAR CALCULATOR ──
+function parseStockData(stockText, sellTx) {
+  const parsedData = parseCSV(stockText);
+  
+  const now = new Date();
+  const currentMonth = now.getMonth();
+  const currentYear = now.getFullYear();
+  
+  const date12mAgo = new Date(currentYear - 1, currentMonth, now.getDate());
+  const smlyStart = new Date(currentYear - 1, currentMonth, 1);
+  const smlyEnd = new Date(currentYear - 1, currentMonth + 1, 0);
+
+  const itemUsage = {};
+  sellTx.forEach(tx => {
+    if (!itemUsage[tx.name]) itemUsage[tx.name] = { usage12m: 0, usageSMLY: 0 };
+    if (tx.date >= date12mAgo) {
+      itemUsage[tx.name].usage12m += tx.qty;
+    }
+    if (tx.date >= smlyStart && tx.date <= smlyEnd) {
+      itemUsage[tx.name].usageSMLY += tx.qty;
+    }
+  });
+  
+  let validIndex = 0;
+  return parsedData.map(r => {
+    const parseNumberSafe = (val) => {
+        if (!val) return 0;
+        const cleanVal = String(val).replace(/,/g, '');
+        const num = parseFloat(cleanVal);
+        return isNaN(num) ? 0 : num;
+    };
+
+    const name = r['ชื่อสินค้า'] || r['Item Name'] || '';
+    if (!name) return null;
+    
+    validIndex++;
+
+    const item = {
+      originalIndex: validIndex, // เก็บ # อ้างอิงเวลาซอร์ท
+      name: name,
+      qty: parseNumberSafe(r['จำนวนสินค้าคงเหลือ'] || r['Qty'] || r['Stock']),
+      min: parseNumberSafe(r['จำนวนขั้นต่ำ'] || r['Min']),
+      comment: r['Comment'] || r['สถานะ'] || r['Status'] || '',
+      zone: r['Zone'] || r['หมวดหมู่'] || '',
+      supplier: r['Supplyer'] || r['Supplier'] || r['ซัพพลายเออร์'] || '',
+    };
+
+    const usage = itemUsage[name] || { usage12m: 0, usageSMLY: 0 };
+    const avg12m = usage.usage12m > 0 ? Math.ceil(usage.usage12m / 12) : 0;
+    
+    if (avg12m > 0 || usage.usageSMLY > 0) {
+        item.par = Math.max(avg12m, usage.usageSMLY);
+    } else {
+        item.par = '-';
+    }
+    return item;
+  }).filter(r => r !== null);
+}
+
+// ── DYNAMIC TREND DATA ──
+let TREND_MONTHS = ['รอข้อมูลจริง'];
+let TREND_BUY   = [0];
+let TREND_SELL  = [0];
+
+function updateTrendData(selectedZone = '') {
+  const now = new Date();
+  const currentMonth = now.getMonth();
+  const currentYear = now.getFullYear();
+  const thMonths = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  
+  const mLabels = [];
+  const bData = [];
+  const sData = [];
+
+  const zoneMap = {};
+  allItems.forEach(item => { zoneMap[item.name] = item.zone; });
+
+  const fBuy = selectedZone ? globalBuyTx.filter(tx => zoneMap[tx.name] === selectedZone) : globalBuyTx;
+  const fSell = selectedZone ? globalSellTx.filter(tx => zoneMap[tx.name] === selectedZone) : globalSellTx;
+
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(currentYear, currentMonth - i, 1);
+    const m = d.getMonth();
+    const y = d.getFullYear();
+    
+    mLabels.push(`${thMonths[m]}${(y+543).toString().substring(2)}`);
+    
+    const bSum = fBuy.filter(tx => tx.date.getMonth() === m && tx.date.getFullYear() === y).reduce((sum, tx) => sum + tx.qty, 0);
+    const sSum = fSell.filter(tx => tx.date.getMonth() === m && tx.date.getFullYear() === y).reduce((sum, tx) => sum + tx.qty, 0);
+    
+    bData.push(bSum);
+    sData.push(sSum);
+  }
+
+  TREND_MONTHS = mLabels;
+  TREND_BUY = bData;
+  TREND_SELL = sData;
+}
+
+// ── RENDER TODAY'S SUMMARY ──
+function renderTodaySummary() {
+  const todayStr = new Date().toDateString(); // Midnight boundary matching
+  
+  const inToday = globalBuyTx
+    .filter(tx => tx.date && tx.date.toDateString() === todayStr)
+    .reduce((sum, tx) => sum + tx.qty, 0);
+    
+  const outToday = globalSellTx
+    .filter(tx => tx.date && tx.date.toDateString() === todayStr)
+    .reduce((sum, tx) => sum + tx.qty, 0);
+
+  document.getElementById('kInToday').textContent = inToday.toLocaleString();
+  document.getElementById('kOutToday').textContent = outToday.toLocaleString();
+}
+
+// ── RENDER KPI ──
+function renderKPI(items) {
+  const total = items.length;
+  const zonesCount = new Set(items.map(r => r.zone).filter(z => z)).size;
+  const ok    = items.filter(r => r.comment === 'OK' || r.comment.toLowerCase() === 'ok').length;
+  const low   = items.filter(r => r.comment === 'ควรเติมทันที' || (r.qty <= r.min && r.qty >= 0 && r.comment !== 'OK')).length;
+  const neg   = items.filter(r => r.qty < 0).length;
+  const okPct = total ? (ok/total*100).toFixed(1) : 0;
+  const lowPct = total ? (low/total*100).toFixed(1) : 0;
+
+  document.getElementById('kTotal').textContent = total.toLocaleString();
+  document.getElementById('kTotalSub').textContent = `รายการ · ${zonesCount} Zone`;
+  document.getElementById('kOk').textContent = ok.toLocaleString();
+  document.getElementById('kOkPct').textContent = `${okPct}% ของทั้งหมด`;
+  document.getElementById('kLow').textContent = low.toLocaleString();
+  document.getElementById('kLowPct').textContent = `${lowPct}% — ต้องดำเนินการ`;
+  document.getElementById('kNeg').textContent = neg.toLocaleString();
+  
+  const now = new Date();
+  document.getElementById('kCheck').textContent = now.getDate();
+
+  const bar = document.getElementById('alertBar');
+  if (neg > 0) {
+    bar.innerHTML = `<strong>⚠ พบ ${neg} รายการสต็อกติดลบ</strong> — ตรวจสอบให้แน่ใจว่าเกิดจากการตัดสต็อกผิดพลาดหรือของหาย ก่อนทำการปรับปรุงยอด`;
+    bar.classList.add('show');
+  } else {
+    bar.classList.remove('show');
+  }
+}
+
+// ── RENDER ZONE BARS ──
+function renderZoneBars(items) {
+  const zones = {};
+  items.forEach(r => {
+    if (!r.zone) return;
+    if (!zones[r.zone]) zones[r.zone] = { total:0, ok:0, low:0, neg:0 };
+    zones[r.zone].total++;
+    if (r.qty < 0) zones[r.zone].neg++;
+    else if (r.comment === 'OK' || r.comment.toLowerCase() === 'ok') zones[r.zone].ok++;
+    else zones[r.zone].low++;
+  });
+
+  const sorted = Object.entries(zones).sort((a,b) => {
+    const pa = a[1].ok/a[1].total;
+    const pb = b[1].ok/b[1].total;
+    return pb - pa;
+  });
+
+  const container = document.getElementById('zoneBars');
+  if (sorted.length === 0) {
+      container.innerHTML = '<div style="color:var(--ink3);font-size:12px;padding:20px 0;">ไม่พบข้อมูล Zone</div>';
+      return;
+  }
+
+  container.innerHTML = sorted.map(([zone, s]) => {
+    const pct = (s.ok/s.total*100).toFixed(1);
+    const cls = pct >= 80 ? 'z-ok' : pct >= 50 ? 'z-warn' : 'z-crit';
+    const barColor = pct >= 80 ? 'var(--gn)' : pct >= 50 ? 'var(--or)' : 'var(--rd)';
+    const neg = s.neg > 0 ? `<span style="font-family:var(--mono);font-size:10px;color:var(--rd);margin-left:4px;">↯${s.neg}</span>` : '';
+    return `<div class="zone-row">
+      <div class="zone-top">
+        <span class="zone-name">${zone}${neg}</span>
+        <span class="zone-stat">${s.ok}/${s.total} <span class="z-pill ${cls}">${pct}%</span></span>
+      </div>
+      <div class="zone-bg"><div class="zone-fill" style="width:${pct}%;background:${barColor}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+// ── PAGINATION & SORTING LOGIC ──
+function updateFilters() {
+  currentPage = 1;
+  filterTable();
+}
+
+function sortTable(col) {
+  if (sortCol === col) {
+    sortAsc = !sortAsc;
+  } else {
+    sortCol = col;
+    sortAsc = true;
+  }
+  currentPage = 1; // กลับไปหน้า 1 เสมอเมื่อจัดเรียงใหม่
+  filterTable();
+}
+
+function changePage(page) {
+  currentPage = page;
+  filterTable(); // เรียกกรองข้อมูลและตัดเอาเฉพาะหน้าที่ต้องการ
+}
+
+// ── RENDER TABLES ──
+function renderAllTable(items) {
+  allItems = items;
+
+  // populate zone filter
+  const zf = document.getElementById('zoneFilter');
+  const zones = [...new Set(items.map(r=>r.zone).filter(z=>z))].sort();
+  zf.innerHTML = '<option value="">ทุก Zone</option>' + zones.map(z=>`<option value="${z}">${z}</option>`).join('');
+
+  renderNegTable(items);
+  renderLowTable(items);
+  filterTable();
+}
+
+function renderNegTable(items) {
+  const neg = items.filter(r=>r.qty<0).sort((a,b)=>a.qty-b.qty);
+  document.getElementById('negBadge').textContent = neg.length ? `(${neg.length})` : '';
+  document.getElementById('negBody').innerHTML = neg.map((r,i)=>
+    `<tr><td class="sl">${r.originalIndex}</td><td class="wn">${r.name}</td><td style="font-size:12px;color:var(--ink2)">${r.zone}</td><td class="r nr">${r.qty}</td><td class="r" style="font-family:var(--mono);font-size:12px;color:var(--ink3)">${r.min||'—'}</td></tr>`
+  ).join('') || '<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--ink3)">ไม่มีรายการติดลบ</td></tr>';
+}
+
+function renderLowTable(items) {
+  const low = items.filter(r=>(r.comment==='ควรเติมทันที' || r.qty <= r.min) && r.qty>=0).sort((a,b)=>a.qty-b.qty);
+  document.getElementById('lowBadge').textContent = low.length ? `(${low.length})` : '';
+  document.getElementById('lowBody').innerHTML = low.map((r,i)=>
+    `<tr><td class="sl">${r.originalIndex}</td><td class="wn">${r.name}</td><td style="font-size:12px;color:var(--ink2)">${r.zone}</td><td style="font-size:12px;color:var(--ink3)">${r.supplier||'—'}</td><td class="r no">${r.qty}</td><td class="r" style="font-family:var(--mono);font-size:12px;color:var(--ink3)">${r.min||'—'}</td></tr>`
+  ).join('') || '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--ink3)">ไม่มีรายการที่ต้องเติม</td></tr>';
+}
+
+function filterTable() {
+  const zone   = document.getElementById('zoneFilter').value;
+  const status = document.getElementById('statusFilter').value;
+  const search = document.getElementById('searchBox').value.toLowerCase();
+
+  updateTrendData(zone);
+  renderTrend();
+
+  let filtered = allItems.filter(r => {
+    if (zone && r.zone !== zone) return false;
+    
+    const isOk = r.comment === 'OK' || r.comment.toLowerCase() === 'ok';
+    const isLow = r.comment === 'ควรเติมทันที' || (!isOk && r.qty >= 0 && r.qty <= r.min);
+    const isNeg = r.qty < 0;
+
+    if (status === 'OK' && !isOk && r.qty > r.min) return false; 
+    if (status === 'ควรเติมทันที' && !isLow) return false;
+    if (status === 'negative' && !isNeg) return false;
+    
+    if (search && !r.name.toLowerCase().includes(search) && !(r.supplier||'').toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  document.getElementById('filterCount').textContent = `${filtered.length} รายการ`;
+
+  // 1. นำชุดข้อมูลที่กรองมาจัดเรียง (Sorting)
+  if (sortCol) {
+    filtered.sort((a, b) => {
+      let vA = a[sortCol];
+      let vB = b[sortCol];
+      
+      // แปลง '-' ของ PAR ให้เป็น 0 สำหรับเปรียบเทียบ
+      if (sortCol === 'par') {
+        vA = vA === '-' ? 0 : parseFloat(vA) || 0;
+        vB = vB === '-' ? 0 : parseFloat(vB) || 0;
+      }
+
+      if (typeof vA === 'string') vA = vA.toLowerCase();
+      if (typeof vB === 'string') vB = vB.toLowerCase();
+      
+      if (vA < vB) return sortAsc ? -1 : 1;
+      if (vA > vB) return sortAsc ? 1 : -1;
+      return 0;
+    });
+  }
+
+  // อัปเดตไอคอนลูกศรบนหัวตาราง
+  document.querySelectorAll('.sort-icon').forEach(el => el.textContent = '');
+  if (sortCol) {
+    const iconEl = document.getElementById(`sort-${sortCol}`);
+    if (iconEl) iconEl.textContent = sortAsc ? '▲' : '▼';
+  }
+
+  // 2. ระบบแบ่งหน้า (Pagination)
+  const totalPages = Math.ceil(filtered.length / itemsPerPage) || 1;
+  if (currentPage > totalPages) currentPage = totalPages;
+  if (currentPage < 1) currentPage = 1;
+
+  const startIdx = (currentPage - 1) * itemsPerPage;
+  const paginatedItems = filtered.slice(startIdx, startIdx + itemsPerPage);
+
+  const statusPill = (r) => {
+    if (r.qty < 0) return '<span class="pill pill-crit">ติดลบ</span>';
+    if (r.comment === 'ควรเติมทันที' || (r.qty <= r.min && r.comment !== 'OK')) return '<span class="pill pill-low">ต้องเติม</span>';
+    return '<span class="pill pill-ok">OK</span>';
+  };
+
+  // เรนเดอร์ลงตาราง
+  document.getElementById('allBody').innerHTML = paginatedItems.map((r,i)=>
+    `<tr>
+      <td class="sl">${r.originalIndex}</td>
+      <td class="wn">${r.name}</td>
+      <td style="font-size:12px;color:var(--ink2)">${r.zone}</td>
+      <td class="sl">${r.supplier||'—'}</td>
+      <td class="r ${r.qty<0?'nr':r.qty===0?'no':''}" style="font-family:var(--mono);font-size:12px">${r.qty}</td>
+      <td class="r" style="font-family:var(--mono);font-size:12px;color:var(--ink3)">${r.min||'—'}</td>
+      <td class="r" style="font-family:var(--mono);font-size:12px;color:var(--bl);font-weight:500">${r.par}</td>
+      <td class="r">${statusPill(r)}</td>
+    </tr>`
+  ).join('') || '<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--ink3)">ไม่พบรายการ</td></tr>';
+
+  // สร้างปุ่ม Pagination ด้านล่าง
+  renderPaginationUI(totalPages);
+}
+
+function renderPaginationUI(totalPages) {
+  const container = document.getElementById('pagination');
+  if (totalPages <= 1) {
+    container.innerHTML = '';
+    return;
+  }
+
+  let html = `<button class="page-btn" ${currentPage === 1 ? 'disabled' : ''} onclick="changePage(${currentPage - 1})">ก่อนหน้า</button>`;
+  
+  // Logic สร้างตัวเลขหน้า (ป้องกันตัวเลขยาวเกินไปเวลาหน้าเยอะ)
+  let startPage = Math.max(1, currentPage - 2);
+  let endPage = Math.min(totalPages, currentPage + 2);
+
+  if (startPage > 1) {
+    html += `<button class="page-btn" onclick="changePage(1)">1</button>`;
+    if (startPage > 2) html += `<span>...</span>`;
+  }
+
+  for (let i = startPage; i <= endPage; i++) {
+    html += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="changePage(${i})">${i}</button>`;
+  }
+
+  if (endPage < totalPages) {
+    if (endPage < totalPages - 1) html += `<span>...</span>`;
+    html += `<button class="page-btn" onclick="changePage(${totalPages})">${totalPages}</button>`;
+  }
+
+  html += `<button class="page-btn" ${currentPage === totalPages ? 'disabled' : ''} onclick="changePage(${currentPage + 1})">ถัดไป</button>`;
+  container.innerHTML = html;
+}
+
+// ── RENDER TREND CHART ──
+function renderTrend() {
+  const ctx = document.getElementById('trendChart').getContext('2d');
+  if (trendChart) trendChart.destroy();
+  trendChart = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels: TREND_MONTHS,
+      datasets:[
+        {label:'ซื้อ (หน่วย)',data:TREND_BUY,backgroundColor:'rgba(30,79,122,.15)',borderColor:'#1e4f7a',borderWidth:1,borderRadius:2,order:2},
+        {label:'ขาย (หน่วย)',data:TREND_SELL,type:'line',borderColor:'#8b2e2e',borderWidth:1.5,pointRadius:3,pointBackgroundColor:'#8b2e2e',fill:false,tension:0.3,order:1}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,labels:{color:'#9b948d',font:{size:10,family:'DM Mono'},boxWidth:8,padding:12}}},
+      scales:{
+        x:{ticks:{color:'#9b948d',font:{size:10}},grid:{color:'rgba(0,0,0,.03)'},border:{color:'#e2ddd8'}},
+        y:{ticks:{color:'#9b948d',font:{size:10},callback:v=>v.toLocaleString()},grid:{color:'rgba(0,0,0,.03)'},border:{color:'#e2ddd8'}}
+      }
+    }
+  });
+}
+
+// ── STATUS UPDATE ──
+function setStatus(state, msg) {
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusTxt');
+  dot.className = 'status-dot' + (state==='ok'?'':state==='err'?' err':' loading');
+  txt.textContent = msg;
+  if (state==='ok') {
+    const now = new Date();
+    document.getElementById('updateTime').textContent =
+      `อัปเดต ${now.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})}`;
+    document.getElementById('updateSubtitle').textContent =
+      `ข้อมูลล่าสุดจากระบบ`;
+  }
+}
+
+// ── LOAD ALL ──
+async function loadAll() {
+  const btn = document.getElementById('refreshBtn');
+  const icon = document.getElementById('refreshIcon');
+  btn.disabled = true;
+  icon.style.animation = 'spin 1s linear infinite';
+  setStatus('loading','กำลังโหลด…');
+
+  try {
+    const stockText = await fetchSheet(SHEET_NAME_STOCK);
+    if (!stockText) throw new Error("ไม่พบชีต 'รายงานสินค้าคงเหลือ'");
+
+    const buyText = await fetchSheet('Transaction ซื้อ');
+    const sellText = await fetchSheet('Transaction ขาย');
+
+    globalBuyTx = buyText ? processTransactions(parseCSVToArray(buyText)) : [];
+    globalSellTx = sellText ? processTransactions(parseCSVToArray(sellText)) : [];
+
+    // ประมวลผลและ Render
+    renderTodaySummary(); 
+    
+    const items = parseStockData(stockText, globalSellTx);
+
+    renderKPI(items);
+    renderZoneBars(items);
+    renderAllTable(items);
+    
+    updateTrendData(document.getElementById('zoneFilter').value);
+    renderTrend();
+
+    setStatus('ok','เชื่อมต่อสำเร็จ');
+  } catch(err) {
+    console.warn('Sheet fetch failed, using fallback:', err);
+    setStatus('err',`ข้อผิดพลาด: ${err.message}`);
+    
+    document.getElementById('alertBar').innerHTML =
+      `<strong>ไม่สามารถดึงข้อมูลจาก Sheet ได้!</strong><br>
+       1. กรุณาตรวจสอบว่า Google Sheet ของคุณตั้งค่าการแชร์เป็น <b>"ทุกคนที่มีลิงก์สามารถดูได้" (Anyone with link can view)</b> แล้วหรือไม่<br>
+       2. ตรวจสอบว่ามีชีต <b>"รายงานสินค้าคงเหลือ"</b>, <b>"Transaction ซื้อ"</b> และ <b>"Transaction ขาย"</b> สะกดถูกต้องทุกตัวอักษร<br>
+       <a href="https://docs.google.com/spreadsheets/d/${SHEET_ID}" target="_blank" style="color:var(--rd); text-decoration: underline;">คลิกที่นี่เพื่อเปิดหน้า Sheet ไปตรวจสอบ</a><br><br>
+       <em>(ด้านล่างนี้คือข้อมูลจำลองสำรองชั่วคราวเพื่อให้ระบบหน้าเว็บทำงานต่อได้)</em>`;
+    document.getElementById('alertBar').classList.add('show');
+    
+    loadFallback();
+  } finally {
+    btn.disabled = false;
+    icon.style.animation = '';
+  }
+}
+
+// ── FALLBACK (snapshot from xlsx) ──
+function loadFallback() {
+  const snapshot = SNAPSHOT_DATA;
+  renderKPI(snapshot);
+  renderZoneBars(snapshot);
+  renderAllTable(snapshot);
+  document.getElementById('updateSubtitle').textContent = 'กำลังแสดงข้อมูลสำรอง (Offline)';
+}
+
+// ── SNAPSHOT DATA FROM XLSX ──
+const SNAPSHOT_DATA = (() => {
+  const raw = `กระดาษไข|16|2|OK|Bakery - Store|Makro
+น้ำตาลทรายขาวบริสุทธิ์|53|5|OK|Bakery - Store|Makro
+แป้งT55   1 ลัง  10 ถุง|2|1|OK|Bakery - Store|YOK
+แป้งสาลี พัดโบก 1 ลัง 10ถุง|3|1|OK|Bakery - Store|YOK
+แป้งสาลี หงส์ขาว 1 ลัง 10ถุง|6|1|OK|Bakery - Store|YOK
+กระดาษรองเค้ก|22|1|OK|Bakery - Store|เพื่อนครัว
+แก้วพานาคอสต้า|4|2|OK|Bakery - Store|ออนไลน์
+เชสท์นัท เพสท์|0|1|ควรเติมทันที|Bakery - ห้องเบเกอรี่|Gallothai
+ดาร์คช้อกกลม⚫|0|1|ควรเติมทันที|Bakery - ห้องเบเกอรี่|Gallothai
+ไวท์ช้อกกลม⚪|0|1|ควรเติมทันที|Bakery - ห้องเบเกอรี่|Gallothai
+นมเมจิ|0|1|ควรเติมทันที|Bakery - ห้องเบเกอรี่|Makro
+นมเมจิ5000มล.|0|1|ควรเติมทันที|Bakery - ห้องเบเกอรี่|Makro
+น้ำลื้นจี่ (ดอยคำ)|0|1|ควรเติมทันที|Bakery - ห้องเบเกอรี่|Makro
+น้ำส้มเข้มข้น🍊|1|1|ควรเติมทันที|Bakery - ห้องเบเกอรี่|Makro
+บลูเบอร์รี่|0|1|ควรเติมทันที|Bakery - ห้องเบเกอรี่|Makro
+ราสเบอร์รี่แช่แข็ง|0|0|ควรเติมทันที|Bakery - ห้องเบเกอรี่|Makro
+สตอเบอรี่สอ|0|1|ควรเติมทันที|Bakery - ห้องเบเกอรี่|Makro
+สตอสด|0|1|ควรเติมทันที|Bakery - ห้องเบเกอรี่|Makro
+องุ่นไซมัสแคท|0|1|ควรเติมทันที|Bakery - ห้องเบเกอรี่|Makro
+ช็อกโกแลต🍫|0|1|ควรเติมทันที|Bakery - ห้องเบเกอรี่|Makro
+มิลค์ช้อก🟫|0|1|ควรเติมทันที|Bakery - ห้องเบเกอรี่|Makro
+ไวท์ช็อกโกแลต◻️|0|1|ควรเติมทันที|Bakery - ห้องเบเกอรี่|Makro
+แป้งสาลีตราพัดโบก|0|4|ควรเติมทันที|Bakery - ห้องเบเกอรี่|YOK
+Debic Dairy Whipping Cream วิปปิ้งครีม 35%|5|3|OK|Bakery - ห้องเบเกอรี่|Makro
+Coverlux Dark โคฟเวอร์ลักซ์ ดาร์ค|5|0|OK|Bakery - ห้องเบเกอรี่|BELCO
+ชาโฮจิฉะ Hojicha power HC-S|0|0|ควรเติมทันที|Barista - บาริสต้า|Ai
+หลอดกาแฟร้อน สีน้ำตาล|0|2|ควรเติมทันที|Barista - บาริสต้า|Ai
+Coffee sugar (คอฟฟี่ซูก้า)|-4|2|ควรเติมทันที|Barista - บาริสต้า|Makro
+แก้ว eici|-2|1|ควรเติมทันที|Barista - บาริสต้า|Makro
+แก้วน้ำดื่ม PP|-6|1|ควรเติมทันที|Barista - บาริสต้า|Makro
+เงาะกระป๋อง|3|6|ควรเติมทันที|Barista - บาริสต้า|Makro
+ชาข้าวเหนียวมะม่วง|0|1|ควรเติมทันที|Barista - บาริสต้า|Makro
+ทิปโก้ น้ำแอปเปิ้ล 100%|0|3|ควรเติมทันที|Barista - บาริสต้า|Makro
+น้ำส้ม สายน้ำผึ้ง|0|3|ควรเติมทันที|Barista - บาริสต้า|Makro
+น้ำส้มเนเวล มาลี|0|3|ควรเติมทันที|Barista - บาริสต้า|Makro
+น้ำส้มแมนดารินMalee|0|2|ควรเติมทันที|Barista - บาริสต้า|Makro
+มายด์คอมบูชะรสน้ำผึ้งขิง|-1|0|ควรเติมทันที|Barista - บาริสต้า|Mind
+มายด์คอมบูชะรสยุสุพีช|-3|12|ควรเติมทันที|Barista - บาริสต้า|Mind
+มายด์คอมบูชะรสลิ้นจี่|-4|12|ควรเติมทันที|Barista - บาริสต้า|Mind
+กาชาพร้อมฟิตเตอร์|-3|1|ควรเติมทันที|Barista - บาริสต้า|Makro
+ตีฟองนม|-2|1|ควรเติมทันที|Barista - บาริสต้า|Makro
+โซดา ตราสิงห์|12|12|OK|Service - เซอร์วิช|Makro
+นมคาร์เนชั่น เอ็กซ์ตร้า|30|5|OK|Service - เซอร์วิช|Makro
+ทิชชู่ป๊อปอัพ|-109|30|ควรเติมทันที|Service - เซอร์วิช|Makro
+เบียร์ไฮเนเก้น (ขวดเล็ก320ml)|-58|10|ควรเติมทันที|Service - เซอร์วิช|Makro
+เซลล์สลิป|-48|5|ควรเติมทันที|Service - เซอร์วิช|Makro
+ร่มสีเขียว|-12|6|ควรเติมทันที|Service - เซอร์วิช|Makro
+กล่องเค้กKB16|-11|2|ควรเติมทันที|Service - เซอร์วิช|Makro
+ถุง OPP 8×12|-11|2|ควรเติมทันที|Service - เซอร์วิช|Makro
+เบียร์ไฮเนเก้น 0.0 ไม่มีแอลกอฮอล์|-13|1|ควรเติมทันที|Service - เซอร์วิช|Makro
+เบียร์สิงห์ (ขวดเล็ก320ml)|-5|10|ควรเติมทันที|Service - เซอร์วิช|Makro
+แอลกอฮอล์|-4|6|ควรเติมทันที|Service - เซอร์วิช|Makro
+ร่ม|-3|2|ควรเติมทันที|Service - เซอร์วิช|Makro
+ไม้ถูพื้น|-3|2|ควรเติมทันที|Service - เซอร์วิช|Makro
+มีดยาว ตราเอโร่|-3|1|ควรเติมทันที|Service - เซอร์วิช|Makro
+ช้อนรักษ์โลก|-3|2|ควรเติมทันที|Service - เซอร์วิช|Makro
+น้ำดื่มตราสิงห์|0|12|ควรเติมทันที|Service - เซอร์วิช|Makro
+เบียร์ช้าง (ขวดเล็ก320ml)|7|10|ควรเติมทันที|Service - เซอร์วิช|Makro
+เบียร์สิงห์ (ขวดเล็ก320ml)|-5|10|ควรเติมทันที|Service - เซอร์วิช|Makro
+น้ำยาทำความสะอาดพื้น|0|1|ควรเติมทันที|Cleaner - ความสะอาดหลังบ้าน|Makro
+ถุงขยะแชมเปี้ยน 36×45 แพ็คใหญ่|-14|5|ควรเติมทันที|Cleaner - ความสะอาดหลังบ้าน|Makro
+หัวต่อก๊อกน้ำ|-4|4|ควรเติมทันที|Cleaner - ความสะอาดหลังบ้าน|Makro
+Poly Brite Ultra|-2|6|ควรเติมทันที|Cleaner - ความสะอาดหลังบ้าน|Makro
+น้ำยาล้างห้องน้ำ สูตรเข้มข้น ตราเอโร่|-2|1|ควรเติมทันที|Cleaner - ความสะอาดหลังบ้าน|Makro
+สก๊อตไบร์ท|-2|0|ควรเติมทันที|Cleaner - ความสะอาดหลังบ้าน|Makro
+น้ำยาเช็ดกระจก|-1|1|ควรเติมทันที|Cleaner - ความสะอาดหลังบ้าน|Makro
+สบู่ล้างมือ|0|1|ควรเติมทันที|Cleaner - ความสะอาดหลังบ้าน|Makro
+กระดาษเช็ดมือ kimsoft|4|10|ควรเติมทันที|Cleaner - ความสะอาดหลังบ้าน|Makro
+ไฮเตอร์|0|1|ควรเติมทันที|Cleaner - ความสะอาดหลังบ้าน|Makro
+มะกอกดำ|-24|2|ควรเติมทันที|Kitchen - ตู้ของแห้ง|Makro
+โฮลเกรนมัสตาร์ด กระปุกใหญ่|-13|2|ควรเติมทันที|Kitchen - ตู้ของแห้ง|Makro
+น้ำมันมะกอก Olive Oil 1ลัง|-12|6|ควรเติมทันที|Kitchen - ห้องครัว|Makro
+ถุงไฮเดนตราฮีโร|-6|2|ควรเติมทันที|Kitchen - ห้องครัว|Makro
+ไวน์ขาวมองแคล|-2|2|ควรเติมทันที|Kitchen - ตู้ของแห้ง|Makro
+น้ำมันหอย|-1|2|ควรเติมทันที|Kitchen - ตู้ของแห้ง|Makro
+เหล้ารีเจนซี่|-1|2|ควรเติมทันที|Kitchen - ตู้ของแห้ง|Makro
+น้ำตาลทรายแดง|6|10|ควรเติมทันที|Kitchen - ตู้ของแห้ง|Makro
+Extra Virgin Olive oil|0|2|ควรเติมทันที|Kitchen - ตู้ของแห้ง|Makro
+แป้งมัน|0|2|ควรเติมทันที|Kitchen - ตู้ของแห้ง|Makro
+ป๊อปคอร์น|1|2|ควรเติมทันที|Kitchen - ตู้ของแห้ง|Makro
+กุ้งขาว CP|0|2|ควรเติมทันที|Kitchen - Daily Product|Makro
+สโมคแซลมอน|0|1|ควรเติมทันที|Kitchen - Daily Product|Makro
+กรีกโยเกิร์ต Yolida|0|2|ควรเติมทันที|Kitchen - Daily Product|Makro
+เฟต้าชีส|0|1|ควรเติมทันที|Kitchen - Daily Product|Makro
+เคลใบหยิก|0|1|ควรเติมทันที|Kitchen - Daily Product|Makro
+เบบี้คอส|0|1|ควรเติมทันที|Kitchen - Daily Product|Makro
+ร็อกเก็ต|1|1|ควรเติมทันที|Kitchen - Daily Product|Makro
+เรดโอ๊ค|0|1|ควรเติมทันที|Kitchen - Daily Product|Makro
+แก้วไวน์แดงธรรมดา (Ocean)|0|1|ควรเติมทันที|Wine - ไวน์|พี่บอส
+African Dream Sauvignon Blanc|0|0|OK|Wine - ไวน์|Baan Luk Wine
+ROSSO DI MONTALCINO 2021|28|0|OK|Wine - ไวน์|Black Bird
+COLD RIVER|4|0|OK|Wine - ไวน์|Wine Pro
+LA GRAVELLERIE|0|0|OK|Wine - ไวน์|Wine Pro
+GRAN RESERVA|9|0|OK|Wine - ไวน์|Black Bird
+HAUT-RIOT SAUVIGNON BLANC|5|0|OK|Wine - ไวน์|Wine Pro
+Pertaringa 2021 YEOMAN|6|0|OK|Wine - ไวน์|Black Bird
+PURO TORRONTES|24|0|OK|Wine - ไวน์|Black Bird
+ORGANIC PALER ROSE|23|0|OK|Wine - ไวน์|Vinca
+ORGANIC SPARKLING WINE|24|0|OK|Wine - ไวน์|Vinca
+PUNTI FERRER|20|0|OK|Wine - ไวน์|Wine Pro
+PINOT GRIGIO|12|0|OK|Wine - ไวน์|Wine Pro
+PINOT NOIR|11|0|OK|Wine - ไวน์|Wine Pro
+Pa Road|10|0|OK|Wine - ไวน์|Wine Pro
+MEYER-FONNE PINOT BLANC|10|0|OK|Wine - ไวน์|Black Bird
+VOYAGER ESTATE|8|0|OK|Wine - ไวน์|Wine Pro
+MARTINEZ RIMARTS 1967|7|0|OK|Wine - ไวน์|Black Bird
+Champagne wine Palmer|2|0|OK|Wine - ไวน์|Baan Luk Wine
+Gamasella (Red wine)|2|0|OK|Wine - ไวน์|Wine Pro
+แก้วไวน์|30|0|OK|Wine - ไวน์|พี่บอส
+Pyramid Long Drink|0|12|ควรเติมทันที|Equipment - อุปกรณ์|Makro
+เสื้อโปโล สีขาว ไซส์ M|1|2|ควรเติมทันที|Equipment - อุปกรณ์|Makro
+เสื้อโปโล สีเขียว ไซส์ L|0|2|ควรเติมทันที|Equipment - อุปกรณ์|Makro
+เสื้อโปโล สีเขียว ไซส์ M|0|2|ควรเติมทันที|Equipment - อุปกรณ์|Makro
+เสื้อโปโล สีเขียว ไซส์ S|0|2|ควรเติมทันที|Equipment - อุปกรณ์|Makro
+เสื้อโปโล สีเขียว ไซส์ XL|0|2|ควรเติมทันที|Equipment - อุปกรณ์|Makro
+ถุงมือ มาสเตอร์โกลฟ L|0|3|ควรเติมทันที|Equipment - อุปกรณ์|Makro
+ถุงมือ มาสเตอร์โกลฟ M|1|3|ควรเติมทันที|Equipment - อุปกรณ์|Makro
+ถุงมือ มาสเตอร์โกลฟ S|1|2|ควรเติมทันที|Equipment - อุปกรณ์|Makro
+ถ่านAAA|0|20|ควรเติมทันที|Equipment - อุปกรณ์|Makro
+เครื่องชั่ง ตวงกาแฟ|0|1|ควรเติมทันที|Equipment - อุปกรณ์|Makro
+หัวทอร์ช|0|2|ควรเติมทันที|Equipment - อุปกรณ์|Makro`;
+
+  let validIdx = 0;
+  return raw.split('\n').filter(Boolean).map(line => {
+    const [name, qty, min, comment, zone, supplier] = line.split('|');
+    validIdx++;
+    return { originalIndex: validIdx, name, qty: parseFloat(qty)||0, min: parseFloat(min)||0, comment, zone, supplier, par: '-' };
+  });
+})();
+
+// ── TABS ──
+function switchTab(el, panelId) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(panelId).classList.add('active');
+}
+
+// ── AUTO REFRESH EVERY 5 MIN ──
+let autoRefreshTimer = setInterval(loadAll, 5 * 60 * 1000);
+
+// ── INIT ──
+renderTrend();
+loadAll();
+</script>
+</body>
+</html>
